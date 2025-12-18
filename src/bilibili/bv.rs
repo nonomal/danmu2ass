@@ -31,7 +31,7 @@ async fn get_danmu_for_cid_segment(
         .map(|v| v.as_bytes().starts_with(b"application/json"))
         .unwrap_or(false);
     if is_json_resp {
-        biliapi::requests::BiliResponse::from_response(resp).await?;
+        biliapi::requests::BiliResponse::<()>::from_response(resp).await?;
         anyhow::bail!("The response should fail");
     } else {
         // parse as pb
@@ -39,10 +39,6 @@ async fn get_danmu_for_cid_segment(
         let reply = super::DmSegMobileReply::decode(content).context("请求 body 无法解析为 PB")?;
         Ok(reply.elems)
     }
-}
-
-fn div_ceil(a: u64, b: u64) -> u64 {
-    (a + b - 1) / b
 }
 
 pub async fn get_danmu_for_video(cid: u64, duration_sec: u64) -> Result<Vec<DanmakuElem>> {
@@ -55,7 +51,7 @@ pub async fn get_danmu_for_video(cid: u64, duration_sec: u64) -> Result<Vec<Danm
     info!("获取视频 aid={} 的弹幕，视频有 {} 秒", cid, s);
 
     let mut fut = vec![];
-    for i in 0..div_ceil(s, 360) {
+    for i in 0..s.div_ceil(360) {
         fut.push(get_danmu_for_cid_segment(client.clone(), cid, i + 1));
     }
     let mut results =
